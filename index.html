@@ -183,7 +183,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
 /* ---------- 경기장 ---------- */
-const W=640,R=18,TOP=-200,FIN=3550,G=1000,VMAX=1150,DT=1/240;
+const W=640,R=18,TOP=-200,FIN=2470,G=1000,VMAX=1150,DT=1/240;
 const segs=[],bumps=[],rotors=[];
 const S=(x1,y1,x2,y2,th=4)=>segs.push({x1,y1,x2,y2,th,a:Math.min(y1,y2)-R-th,b:Math.max(y1,y2)+R+th});
 const B=(x,y,r)=>bumps.push({x,y,r,flash:0,hits:0});
@@ -197,14 +197,11 @@ RO(320,1470,170,1.9,1);
 const DIA=[[320,1700],[405,1790],[320,1880],[235,1790]];
 DIA.forEach((p,i)=>{const q=DIA[(i+1)%4];S(p[0],p[1],q[0],q[1]);segs[segs.length-1].d=1});
 B(125,1790,30);B(515,1790,30);
-[95,245,395,545].forEach(x=>B(x,1980,24));[170,320,470].forEach(x=>B(x,2090,24));[95,245,395,545].forEach(x=>B(x,2200,24));
-RO(175,2430,120,2,1);RO(465,2430,120,-2,1);
-S(20,2600,470,2680);S(620,2750,170,2830);
-B(95,2862,20);S(20,2930,470,3010);B(545,3045,20);S(620,3110,170,3190);
-S(20,3260,278,3390);S(620,3260,362,3390);
-RO(320,3450,55,3,1);
+RO(175,2010,120,2,1);RO(465,2010,120,-2,1);
+S(20,2180,278,2310);S(620,2180,362,2310);
+RO(320,2370,55,3,1);
 const gate={x1:20,y1:215,x2:620,y2:215,th:4};
-const ZONES=[[TOP,330,'출발'],[330,720,'범퍼'],[720,960,'풍차'],[960,1290,'경사로'],[1290,1660,'대형 막대'],[1660,1930,'갈림길'],[1930,2300,'범퍼 숲'],[2300,2560,'쌍둥이 막대'],[2560,3220,'긴 경사로'],[3220,3540,'마지막 관문'],[3540,9999,'도착']];
+const ZONES=[[TOP,330,'출발'],[330,720,'범퍼'],[720,960,'풍차'],[960,1290,'경사로'],[1290,1660,'대형 막대'],[1660,1930,'갈림길'],[1930,2160,'쌍둥이 막대'],[2160,2460,'마지막 관문'],[2460,9999,'도착']];
 const wallPath=new Path2D();for(const s of segs.filter(s=>!s.d)){wallPath.moveTo(s.x1,s.y1);wallPath.lineTo(s.x2,s.y2)}
 const diaPath=new Path2D();DIA.forEach((p,i)=>i?diaPath.lineTo(p[0],p[1]):diaPath.moveTo(p[0],p[1]));diaPath.closePath();
 let simT=0;const blades=[];
@@ -316,15 +313,21 @@ function draw(){
     ctx.strokeStyle=m.c2;ctx.lineWidth=3;ctx.beginPath();ctx.arc(m.x,m.y,R-1.5,0,7);ctx.stroke();
     if(m===lead){ctx.strokeStyle='#f0d79a';ctx.lineWidth=4;ctx.beginPath();ctx.arc(m.x,m.y,R+5,0,7);ctx.stroke()}}
   ctx.restore();
-  /* 이름표: 겹치면 위로 비켜 서기 */
-  ctx.font="700 14px 'Noto Sans KR',sans-serif";ctx.textAlign='center';ctx.textBaseline='middle';
-  const placed=[],vis=act.filter(m=>{const y=(m.y-camY)*s;return y>-40&&y<vh+40}).sort((a,b)=>b.y-a.y);
-  for(const m of vis){const x=ox+m.x*s,w=ctx.measureText(m.name).width+16,h=24;let y=(m.y-camY)*s-R*s-18;
-    for(let k=0;k<4;k++){if(!placed.some(p=>Math.abs(p.x-x)<(p.w+w)/2+2&&Math.abs(p.y-y)<h+2))break;y-=h+3}
-    placed.push({x,y,w});
-    ctx.fillStyle=m.c;ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,12);ctx.fill();
-    if(m===lead){ctx.strokeStyle='#f0d79a';ctx.lineWidth=2;ctx.stroke()}
-    ctx.fillStyle='#0a1220';ctx.fillText(m.name,x,y+1)}
+  /* 이름표: 공 위 정가운데, 겹치면 정해진 윗칸으로 */
+  ctx.font=(vw<520?"800 14px":"800 15px")+" 'Noto Sans KR',sans-serif";ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  const LH=vw<520?24:26,GAP=6,placed=[],vis=act.filter(m=>{const y=(m.y-camY)*s;return y>-60&&y<vh+40}).sort((a,b)=>a.x-b.x);
+  for(const m of vis){
+    const mt=ctx.measureText(m.name),w=Math.round(mt.width+22),bx=Math.round(ox+m.x*s),btop=Math.round((m.y-camY)*s-R*s);
+    let tier=0,top=btop-8-LH;
+    while(tier<3&&placed.some(p=>Math.abs(p.x-bx)<(p.w+w)/2+4&&Math.abs(p.top-top)<LH+2)){tier++;top-=LH+GAP}
+    placed.push({x:bx,top,w});
+    const lx=bx-w/2;
+    if(tier){ctx.strokeStyle=m.c;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(bx+.5,top+LH);ctx.lineTo(bx+.5,btop-2);ctx.stroke()}
+    else{ctx.fillStyle=m.c;ctx.beginPath();ctx.moveTo(bx-5,top+LH-1);ctx.lineTo(bx+5,top+LH-1);ctx.lineTo(bx,top+LH+5);ctx.closePath();ctx.fill()}
+    ctx.fillStyle=m.c;ctx.beginPath();ctx.roundRect(lx,top,w,LH,LH/2);ctx.fill();
+    ctx.lineWidth=m===lead?2.5:1.5;ctx.strokeStyle=m===lead?'#f0d79a':'rgba(3,8,15,.55)';ctx.stroke();
+    const asc=mt.actualBoundingBoxAscent||11,desc=mt.actualBoundingBoxDescent||3;
+    ctx.fillStyle='#0a1220';ctx.fillText(m.name,bx,Math.round(top+LH/2+(asc-desc)/2))}
   ctx.textBaseline='alphabetic';
   /* 전체 지도 + 구간 안내 */
   const H=FIN+80-TOP,ms=Math.min((ox-32)/W,(vh-40)/H),mw=W*ms,mh=H*ms,mx=(ox-mw)/2,my=20;
