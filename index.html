@@ -410,7 +410,7 @@ function syncNames(){
   names=parse(ta.value);store.set('rift-names',ta.value);
   $('#cnt').textContent=`${names.length}명`;
   const n=names.length,wn=$('#warn');wn.classList.add('ok');
-  wn.textContent=n<2?'':`${n}명 · ${Math.ceil(n/2)}대${Math.floor(n/2)}로 나눠요`;$('#go').disabled=names.length<2;
+  wn.textContent=n<2?'':`${n}명 · ${Math.ceil(n/2)}대${Math.floor(n/2)}${[0,3,6].includes(Math.floor(n/2)%10)?'으로':'로'} 나눠요`;$('#go').disabled=names.length<2;
   $('#go').textContent=names.length<2?'두 명 이상 입력하세요':'시작';
   if(phase==='setup'){build();modeBtns();renderTeams();renderLive()}
 }
